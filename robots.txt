@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dares.mapple.tech/sitemap.xml

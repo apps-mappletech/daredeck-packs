@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DareDeck Web — Truth or Dare Studio (16 Categories &amp; 27 Regional Packs)</title>
+  <meta name="description" content="Play Truth or Dare online with 9,800+ clean prompts across 16 categories, Desi & Indian Humor, multi-category filters, custom search-to-build draw lists, player scoreboard, and 27 languages." />
+  <link rel="canonical" href="https://dares.mapple.tech/" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f1d;
+      --bg-elev: #131a31;
+      --card: #18213e;
+      --card-hover: #202b52;
+      --border: #2a3868;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-2: #ec4899;
+      --truth-bg: rgba(79, 70, 229, 0.22);
+      --truth-border: rgba(99, 102, 241, 0.55);
+      --dare-bg: rgba(236, 72, 153, 0.20);
+      --dare-border: rgba(244, 63, 94, 0.55);
+      --soft: rgba(124, 58, 237, 0.16);
+      --green: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #6d28d9;
+      --accent-2: #db2777;
+      --truth-bg: #eef2ff;
+      --truth-border: #818cf8;
+      --dare-bg: #fdf2f8;
+      --dare-border: #f472b6;
+      --soft: rgba(109, 40, 217, 0.10);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; min-height: 100vh;
+    }
+    a { color: inherit; }
+    button, select, input, textarea { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+      backdrop-filter: blur(14px); border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1140px; margin: 0 auto; padding: 12px 18px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none;
+      font-weight: 800; font-size: 1.15rem; margin-right: auto;
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+    }
+    .select-box, .text-input {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem;
+    }
+    .btn-ghost {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.88rem; text-decoration: none; font-weight: 600;
+    }
+    .btn-ghost:hover { background: var(--card-hover); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border: none; border-radius: 10px; padding: 9px 15px;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:disabled, .btn-ghost:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .nav-tabs {
+      max-width: 1140px; margin: 0 auto; padding: 0 18px;
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+      border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: none; border: none; border-bottom: 2px solid transparent;
+      padding: 11px 14px; font-size: 0.9rem; font-weight: 600; color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--accent-2); border-bottom-color: var(--accent-2); }
+    .badge-cnt {
+      font-size: 0.74rem; padding: 1px 7px; border-radius: 999px;
+      background: var(--soft); color: var(--text); margin-left: 5px;
+    }
+
+    .main { max-width: 1140px; margin: 0 auto; padding: 20px 18px 64px; }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      background: var(--soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      border-radius: 12px; padding: 9px 14px; margin-bottom: 16px; font-size: 0.85rem;
+    }
+    .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips-wrap { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chip {
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 12px; font-size: 0.83rem; cursor: pointer; white-space: nowrap; font-weight: 500;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+    .hero-card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 22px;
+      padding: 26px; box-shadow: var(--shadow); margin-bottom: 16px; transition: background 0.2s, border-color 0.2s;
+    }
+    .hero-card.truth { background: var(--truth-bg); border-color: var(--truth-border); }
+    .hero-card.dare { background: var(--dare-bg); border-color: var(--dare-border); }
+    .pill {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 3px 9px;
+      border-radius: 8px; background: var(--bg-elev); border: 1px solid var(--border);
+    }
+    .hero-text {
+      font-size: clamp(1.25rem, 2.6vw, 1.72rem); font-weight: 700; line-height: 1.42; margin: 16px 0;
+    }
+    .draw-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    @media (max-width: 560px) { .draw-row { grid-template-columns: 1fr; } }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .player-banner {
+      background: var(--soft); border: 1px solid var(--accent); border-radius: 16px;
+      padding: 12px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text); color: var(--bg); padding: 9px 18px; border-radius: 999px;
+      font-size: 0.86rem; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer {
+      margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border);
+      text-align: center; color: var(--muted); font-size: 0.85rem;
+    }
+    footer a { color: var(--accent-2); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">🎲</span>
+        <span>DareDeck</span>
+      </a>
+      <select id="packSelect" class="select-box" aria-label="Select regional or language pack">
+        <option value="en+en-in">Global + Indian English (3,623)</option>
+      </select>
+      <button id="themeBtn" class="btn-ghost" type="button">☀️ Light</button>
+      <a class="btn-primary" href="https://mapple.tech" target="_blank" rel="noopener">MappleTech Apps</a>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="play">Play Table</button>
+      <button class="tab-btn" data-tab="builder">Search &amp; List Builder <span id="queueBadge" class="badge-cnt">0</span></button>
+      <button class="tab-btn" data-tab="players">Players &amp; Rules <span id="playersBadge" class="badge-cnt">0</span></button>
+      <button class="tab-btn" data-tab="packs">27 Packs &amp; Saved <span id="favsBadge" class="badge-cnt">0</span></button>
+    </nav>
+  </header>
+
+  <main class="main">
+    <div class="status-bar">
+      <span id="statusText">Loading DareDeck built-in packs…</span>
+      <span style="color:var(--muted);">16 Categories • Multi-Select &amp; Custom Pre-Draw Queue</span>
+    </div>
+
+    <!-- PLAY TAB -->
+    <section id="tab-play" class="tab-panel">
+      <div class="chips">
+        <button id="srcPoolBtn" class="chip active" type="button">Pool (0)</button>
+        <button id="srcListBtn" class="chip" type="button">My Draw List (0)</button>
+        <button id="presetAllBtn" class="chip" type="button">All 16</button>
+        <button id="presetPartyBtn" class="chip" type="button">🎉 House Party</button>
+        <button id="presetDesiBtn" class="chip" type="button">🇮🇳 Desi &amp; Hostel</button>
+        <button id="presetFamilyBtn" class="chip" type="button">🏠 Family Safe</button>
+        <button id="presetOfficeBtn" class="chip" type="button">💼 Office</button>
+        <button id="remoteToggleBtn" class="chip" type="button">📱 Call/Chat OK</button>
+      </div>
+
+      <div id="catChipsPlay" class="chips"></div>
+
+      <div id="playerBanner" class="player-banner hidden">
+        <div>
+          <strong id="activePlayerTitle">Player's Turn</strong>
+          <div id="activePlayerStats" style="font-size:0.82rem;color:var(--muted);"></div>
+        </div>
+        <button id="nextTurnBtn" class="btn-ghost" type="button">Next Player ▶</button>
+      </div>
+
+      <div id="heroCard" class="hero-card">
+        <div id="heroBadges" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="pill">READY</span>
+        </div>
+        <div id="heroText" class="hero-text">Select one or multiple categories (or build a custom draw list by searching), then draw Truth, Surprise, or Dare!</div>
+        <div id="timerBar" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+          <button id="timerToggleBtn" class="btn-ghost" type="button">⏱ Start Timer</button>
+          <button id="timerPlusBtn" class="btn-ghost" type="button">+15s</button>
+          <button id="timerResetBtn" class="btn-ghost" type="button">↺ Reset</button>
+        </div>
+        <div id="heroActions" class="hidden" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="heroFavBtn" class="btn-ghost" type="button">♡ Save</button>
+            <button id="heroQueueBtn" class="btn-ghost" type="button">+ List</button>
+            <button id="heroCopyBtn" class="btn-ghost" type="button">📋 Copy</button>
+            <button id="heroShareBtn" class="btn-ghost" type="button">🔗 Link</button>
+          </div>
+          <div id="heroScoreBtns" class="hidden" style="display:flex;gap:6px;">
+            <button id="scoreDoneBtn" class="btn-primary" type="button">✓ Done (+10)</button>
+            <button id="scoreSkipBtn" class="btn-ghost" type="button">Skip (-3)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="draw-row">
+        <button id="drawTruthBtn" class="btn-primary" style="background:linear-gradient(135deg,#4f46e5,#6366f1);padding:13px;" type="button">Draw Truth</button>
+        <button id="drawSurpriseBtn" class="btn-ghost" style="justify-content:center;padding:13px;" type="button">🎲 Surprise Me</button>
+        <button id="drawDareBtn" class="btn-primary" style="padding:13px;" type="button">Draw Dare</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span id="seenStatus" style="font-size:0.86rem;color:var(--muted);">Drawn 0</span>
+        <button id="resetDeckBtn" class="btn-ghost" type="button">🔀 Reset Deck</button>
+      </div>
+
+      <div id="recentGrid" class="grid"></div>
+    </section>
+
+    <!-- LIST BUILDER TAB -->
+    <section id="tab-builder" class="tab-panel hidden">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <input id="searchInput" class="text-input" style="flex:1;min-width:220px;" type="search" placeholder="Search truths &amp; dares by keyword (e.g., chai, hostel, movie, plank)…" />
+        <select id="typeFilterSelect" class="select-box">
+          <option value="ALL">Truths &amp; Dares</option>
+          <option value="TRUTH">Truths Only</option>
+          <option value="DARE">Dares Only</option>
+        </select>
+        <select id="intensitySelect" class="select-box">
+          <option value="ALL">All Intensities</option>
+          <option value="1">Chill</option>
+          <option value="2">Bold</option>
+          <option value="3">Chaos</option>
+        </select>
+      </div>
+
+      <div id="catChipsBuilder" class="chips-wrap"></div>
+
+      <div class="card" style="margin-bottom:16px;border-color:var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong id="builderQueueSummary">My Pre-Draw List: 0 cards</strong>
+            <div id="builderMatchSummary" style="font-size:0.84rem;color:var(--muted);">0 matching prompts</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="addRandom15Btn" class="btn-ghost" type="button">+ Random 15</button>
+            <button id="addTop20Btn" class="btn-ghost" type="button">+ Top 20</button>
+            <button id="orderToggleBtn" class="btn-ghost" type="button">Order: Shuffle</button>
+            <button id="clearQueueBtn" class="btn-ghost" type="button">Clear List</button>
+            <button id="playQueueNowBtn" class="btn-primary" type="button">▶ Play My List</button>
+          </div>
+        </div>
+        <div id="queuedPreviewWrap" class="chips" style="margin-top:8px;margin-bottom:0;"></div>
+      </div>
+
+      <div id="builderGrid" class="grid"></div>
+      <div style="text-align:center;margin-top:20px;">
+        <button id="builderMoreBtn" class="btn-ghost hidden" type="button">Load More</button>
+      </div>
+    </section>
+
+    <!-- PLAYERS & RULES TAB -->
+    <section id="tab-players" class="tab-panel hidden">
+      <div class="grid">
+        <div class="card">
+          <h3>Party Players &amp; Scoreboard</h3>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input id="playerNameInput" class="text-input" style="flex:1;" type="text" placeholder="Enter player name…" />
+            <button id="addPlayerBtn" class="btn-primary" type="button">Add</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <button id="quick4Btn" class="btn-ghost" type="button">+ Quick 4 Players</button>
+            <button id="resetScoresBtn" class="btn-ghost" type="button">Reset Scores</button>
+          </div>
+          <div id="playersList" style="display:grid;gap:8px;margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Advanced Game Rules</h3>
+          <div style="margin-top:8px;">
+            <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:4px;">Turn Mode</label>
+            <select id="turnModeSelect" class="select-box" style="width:100%;">
+              <option value="ROUND_ROBIN">Round Robin (In Order)</option>
+              <option value="RANDOM">Random Spin</option>
+            </select>
+          </div>
+          <div style="margin-top:10px;">
+            <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:4px;">Anti-Chicken Rule (Force Dare after consecutive Truths)</label>
+            <select id="antiChickenSelect" class="select-box" style="width:100%;">
+              <option value="0">Off</option>
+              <option value="2">Max 2 Truths in a Row</option>
+              <option value="3">Max 3 Truths in a Row</option>
+            </select>
+          </div>
+          <div style="margin-top:10px;">
+            <label style="font-size:0.84rem;color:var(--muted);display:block;margin-bottom:4px;">Add Custom Prompt</label>
+            <textarea id="customTextInput" class="text-input" style="width:100%;min-height:70px;" placeholder="Write your own Truth or Dare…"></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <select id="customTypeSelect" class="select-box">
+                <option value="TRUTH">Truth</option>
+                <option value="DARE">Dare</option>
+              </select>
+              <button id="saveCustomBtn" class="btn-primary" style="flex:1;" type="button">+ Save Custom Card</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PACKS & SAVED TAB -->
+    <section id="tab-packs" class="tab-panel hidden">
+      <h2 style="font-size:1.15rem;margin-bottom:12px;">Saved Favorites</h2>
+      <div id="favsGrid" class="grid" style="margin-bottom:28px;"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <h2 style="font-size:1.15rem;">27 Regional &amp; Language Packs</h2>
+        <a class="btn-ghost" href="packs/manifest.json" target="_blank" rel="noopener">manifest.json</a>
+      </div>
+      <div id="packsGrid" class="grid"></div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="/category/">All 16 Categories</a> •
+        <a href="/lang/">27 Language &amp; Regional Packs</a> •
+        <a href="https://quotes.mapple.tech">QuotePulse Web</a> •
+        <a href="https://mapple.tech">MappleTech</a>
+      </p>
+      <p style="margin-top:6px;">© 2026 MappleTech • 100% Google-Play-Safe Party Prompts</p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CATS = [
+      { id: 'CLASSIC', name: 'Classic Party', emoji: '🎲' },
+      { id: 'FUNNY', name: 'Funny & Silly', emoji: '😂' },
+      { id: 'DESI', name: 'Desi & Indian Humor', emoji: '🇮🇳' },
+      { id: 'FRIENDS', name: 'Friends & Besties', emoji: '🤝' },
+      { id: 'COLLEGE', name: 'College & Hostel', emoji: '🎓' },
+      { id: 'FAMILY', name: 'Family Safe', emoji: '🏠' },
+      { id: 'COUPLES', name: 'Couples & Crush', emoji: '💫' },
+      { id: 'OFFICE', name: 'Office & Team', emoji: '💼' },
+      { id: 'CREATIVE', name: 'Creative & Improv', emoji: '🎭' },
+      { id: 'DEEP', name: 'Deep & 2 AM', emoji: '🌙' },
+      { id: 'FOODIE', name: 'Foodie & Kitchen', emoji: '🍕' },
+      { id: 'TECH', name: 'Tech & Phone', emoji: '📱' },
+      { id: 'POP_CULTURE', name: 'Movies & Music', emoji: '🎬' },
+      { id: 'TRAVEL', name: 'Travel & Roadtrip', emoji: '✈️' },
+      { id: 'FITNESS', name: 'Action & Reflexes', emoji: '⚡' },
+      { id: 'WILDCARD', name: 'Wildcard & Twists', emoji: '🃏' }
+    ];
+    const INTENSITY_NAMES = { 1: 'Chill', 2: 'Bold', 3: 'Chaos' };
+
+    let SQL = null;
+    let manifestPacks = [];
+    const packCache = new Map();
+    let loadedPrompts = [];
+    let selectedCats = new Set(CATS.map(c => c.id));
+    let remoteOnly = false;
+    let sourceMode = 'POOL'; // 'POOL' or 'LIST'
+    let listOrder = 'SHUFFLE'; // 'SHUFFLE' or 'SEQ'
+    let seqCursor = 0;
+
+    let currentCard = null;
+    let seenSet = new Set();
+    let recentDraws = [];
+    let builderLimit = 36;
+
+    let timerTotal = 0, timerRem = 0, timerInt = null;
+
+    let queueList = JSON.parse(localStorage.getItem('dd_queue_v1') || '[]');
+    let favList = JSON.parse(localStorage.getItem('dd_favs_v1') || '[]');
+    let customList = JSON.parse(localStorage.getItem('dd_custom_v1') || '[]');
+    let players = JSON.parse(localStorage.getItem('dd_players_v1') || '[]');
+    let activePlayerIdx = 0;
+    let soloTruthStreak = 0;
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    function persistLocal() {
+      localStorage.setItem('dd_queue_v1', JSON.stringify(queueList));
+      localStorage.setItem('dd_favs_v1', JSON.stringify(favList));
+      localStorage.setItem('dd_custom_v1', JSON.stringify(customList));
+      localStorage.setItem('dd_players_v1', JSON.stringify(players));
+      $('queueBadge').textContent = queueList.length;
+      $('playersBadge').textContent = players.length;
+      $('favsBadge').textContent = favList.length;
+    }
+
+    async function loadSql() {
+      if (!SQL) SQL = await initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` });
+      return SQL;
+    }
+
+    async function fetchPackRows(lang) {
+      if (packCache.has(lang)) return packCache.get(lang);
+      await loadSql();
+      const meta = manifestPacks.find(p => p.lang === lang) || { fileName: `dares_${lang}_v1.bin` };
+      const res = await fetch(`packs/${meta.fileName}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const gz = await res.arrayBuffer();
+      const ds = new DecompressionStream('gzip');
+      const raw = await new Response(new Blob([gz]).stream().pipeThrough(ds)).arrayBuffer();
+      const db = new SQL.Database(new Uint8Array(raw));
+      const stmt = db.prepare('SELECT uid, type, category, text, intensity, remote_ok, timer_sec, lang FROM prompts');
+      const rows = [];
+      while (stmt.step()) {
+        const o = stmt.getAsObject();
+        rows.push({
+          id: o.uid, type: o.type, category: o.category, text: o.text,
+          intensity: o.intensity || 1, remoteOk: !!o.remote_ok, timerSec: o.timer_sec || 0, lang: o.lang
+        });
+      }
+      stmt.free();
+      db.close();
+      packCache.set(lang, rows);
+      return rows;
+    }
+
+    async function activatePackSelection(val) {
+      const langs = val.split('+');
+      $('statusText').textContent = `Loading ${langs.join(' + ').toUpperCase()}…`;
+      try {
+        const chunks = await Promise.all(langs.map(fetchPackRows));
+        loadedPrompts = chunks.flat();
+        $('statusText').textContent = `Active: ${langs.join(' + ').toUpperCase()} • ${(loadedPrompts.length + customList.length).toLocaleString()} prompts ready`;
+        refreshAllViews();
+      } catch (e) {
+        $('statusText').textContent = `Error loading pack: ${e.message}`;
+      }
+    }
+
+    function allCombined() {
+      return [...customList, ...loadedPrompts];
+    }
+
+    function getPlayPool() {
+      return allCombined().filter(p =>
+        selectedCats.has(p.category) && (!remoteOnly || p.remoteOk)
+      );
+    }
+
+    function getBuilderPool() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const tf = $('typeFilterSelect').value;
+      const intF = $('intensitySelect').value;
+      return allCombined().filter(p =>
+        selectedCats.has(p.category) &&
+        (!remoteOnly || p.remoteOk) &&
+        (tf === 'ALL' || p.type === tf) &&
+        (intF === 'ALL' || String(p.intensity) === intF) &&
+        (!q || p.text.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+      );
+    }
+
+    function renderCategoryChips() {
+      const allSel = selectedCats.size === CATS.length;
+      [$('catChipsPlay'), $('catChipsBuilder')].forEach(wrap => {
+        wrap.innerHTML = '';
+        CATS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip ${selectedCats.has(c.id) && (!allSel || wrap.id === 'catChipsBuilder') ? 'active' : ''}`;
+          btn.textContent = `${c.emoji} ${c.name}`;
+          btn.onclick = () => {
+            if (selectedCats.size === CATS.length && wrap.id === 'catChipsPlay') {
+              selectedCats = new Set([c.id]);
+            } else if (selectedCats.has(c.id)) {
+              selectedCats.delete(c.id);
+              if (!selectedCats.size) selectedCats = new Set(CATS.map(x => x.id));
+            } else {
+              selectedCats.add(c.id);
+            }
+            refreshAllViews();
+          };
+          wrap.appendChild(btn);
+        });
+      });
+      $('presetAllBtn').classList.toggle('active', allSel);
+      $('remoteToggleBtn').classList.toggle('active', remoteOnly);
+    }
+
+    function updateSourceButtons() {
+      const pool = getPlayPool();
+      $('srcPoolBtn').textContent = `Pool (${pool.length.toLocaleString()})`;
+      $('srcListBtn').textContent = `My Draw List (${queueList.length})`;
+      $('srcPoolBtn').classList.toggle('active', sourceMode === 'POOL');
+      $('srcListBtn').classList.toggle('active', sourceMode === 'LIST');
+      const total = sourceMode === 'LIST' ? queueList.length : pool.length;
+      $('seenStatus').textContent = `Drawn ${Math.min(seenSet.size, total)} of ${total.toLocaleString()}`;
+    }
+
+    function showCard(card) {
+      currentCard = card;
+      clearInterval(timerInt);
+      timerInt = null;
+      const hero = $('heroCard');
+      hero.classList.remove('truth', 'dare');
+      if (!card) return;
+      hero.classList.add(card.type === 'TRUTH' ? 'truth' : 'dare');
+      const catMeta = CATS.find(c => c.id === card.category) || { emoji: '🎲', name: card.category };
+      $('heroBadges').innerHTML = `
+        <span class="pill" style="font-weight:800;">${esc(card.type)}</span>
+        <span class="pill">${catMeta.emoji} ${esc(catMeta.name)}</span>
+        <span class="pill">${esc(INTENSITY_NAMES[card.intensity] || 'Chill')}</span>
+        ${card.remoteOk ? '<span class="pill">📱 Call OK</span>' : ''}
+        <span class="pill">${esc((card.lang || 'en').toUpperCase())}</span>
+      `;
+      $('heroText').textContent = card.text;
+      $('heroActions').classList.remove('hidden');
+      $('heroFavBtn').textContent = favList.some(f => f.id === card.id) ? '♥ Saved' : '♡ Save';
+      $('heroQueueBtn').textContent = queueList.some(q => q.id === card.id) ? '✓ Queued' : '+ List';
+      $('heroScoreBtns').classList.toggle('hidden', players.length === 0);
+
+      timerTotal = card.timerSec || (card.type === 'DARE' ? 30 : 0);
+      timerRem = timerTotal;
+      $('timerBar').classList.toggle('hidden', timerTotal <= 0);
+      if (timerTotal > 0) $('timerToggleBtn').textContent = `⏱ ${timerRem}s • Start`;
+    }
+
+    function drawCard(reqType) {
+      const antiLimit = parseInt($('antiChickenSelect').value, 10) || 0;
+      const streak = players.length ? (players[activePlayerIdx]?.truthStreak || 0) : soloTruthStreak;
+      let effType = reqType;
+      if (antiLimit > 0 && streak >= antiLimit) {
+        effType = 'DARE';
+        toast('Anti-Chicken Rule: Dare locked in!');
+      } else if (!effType) {
+        effType = Math.random() < 0.5 ? 'TRUTH' : 'DARE';
+      }
+
+      let pool = sourceMode === 'LIST' && queueList.length ? queueList : getPlayPool();
+      let typed = pool.filter(p => p.type === effType);
+      if (!typed.length) typed = pool;
+      if (!typed.length) return toast('No matching cards!');
+
+      let picked;
+      if (sourceMode === 'LIST' && listOrder === 'SEQ') {
+        picked = typed[seqCursor % typed.length];
+        seqCursor = (seqCursor + 1) % typed.length;
+      } else {
+        const unseen = typed.filter(p => !seenSet.has(p.id));
+        const cands = unseen.length ? unseen : typed;
+        if (!unseen.length) seenSet.clear();
+        picked = cands[Math.floor(Math.random() * cands.length)];
+      }
+      seenSet.add(picked.id);
+      if (!players.length) soloTruthStreak = picked.type === 'TRUTH' ? soloTruthStreak + 1 : 0;
+      recentDraws = [picked, ...recentDraws.filter(x => x.id !== picked.id)].slice(0, 12);
+      showCard(picked);
+      updateSourceButtons();
+      renderRecents();
+    }
+
+    function renderRecents() {
+      const g = $('recentGrid');
+      g.innerHTML = '';
+      recentDraws.forEach(p => {
+        const cat = CATS.find(c => c.id === p.category) || { emoji: '🎲', name: p.category };
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.style.cursor = 'pointer';
+        d.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);font-weight:700;">${cat.emoji} ${esc(p.type)} • ${esc(cat.name)}</div><div>${esc(p.text)}</div>`;
+        d.onclick = () => showCard(p);
+        g.appendChild(d);
+      });
+    }
+
+    function renderBuilder(reset = true) {
+      if (reset) builderLimit = 36;
+      const res = getBuilderPool();
+      $('builderQueueSummary').textContent = `My Pre-Draw List: ${queueList.length} cards`;
+      $('builderMatchSummary').textContent = `${res.length.toLocaleString()} matching prompts`;
+      $('orderToggleBtn').textContent = `Order: ${listOrder === 'SEQ' ? '1→N' : 'Shuffle'}`;
+
+      const prev = $('queuedPreviewWrap');
+      prev.innerHTML = '';
+      queueList.slice(0, 12).forEach((q, idx) => {
+        const s = document.createElement('span');
+        s.className = 'chip active';
+        s.textContent = `#${idx + 1} ${q.text.slice(0, 26)}… ✕`;
+        s.onclick = () => { queueList = queueList.filter(x => x.id !== q.id); persistLocal(); renderBuilder(false); updateSourceButtons(); };
+        prev.appendChild(s);
+      });
+
+      const grid = $('builderGrid');
+      grid.innerHTML = '';
+      res.slice(0, builderLimit).forEach(p => {
+        const cat = CATS.find(c => c.id === p.category) || { emoji: '🎲', name: p.category };
+        const inQ = queueList.some(q => q.id === p.id);
+        const inF = favList.some(f => f.id === p.id);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">
+              <span>${cat.emoji} <strong>${esc(p.type)}</strong> • ${esc(cat.name)} • ${esc(INTENSITY_NAMES[p.intensity] || 'Chill')}</span>
+              <span>${esc((p.lang || 'en').toUpperCase())}</span>
+            </div>
+            <div>${esc(p.text)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
+            <button class="btn-ghost fav-b" type="button">${inF ? '♥' : '♡'}</button>
+            <button class="${inQ ? 'btn-primary' : 'btn-ghost'} q-b" type="button">${inQ ? '✓ Queued' : '+ Add to List'}</button>
+          </div>
+        `;
+        card.querySelector('.fav-b').onclick = () => {
+          if (favList.some(f => f.id === p.id)) favList = favList.filter(f => f.id !== p.id);
+          else favList.unshift(p);
+          persistLocal(); renderBuilder(false); renderFavs();
+        };
+        card.querySelector('.q-b').onclick = () => {
+          if (queueList.some(q => q.id === p.id)) queueList = queueList.filter(q => q.id !== p.id);
+          else queueList.push(p);
+          persistLocal(); renderBuilder(false); updateSourceButtons();
+        };
+        grid.appendChild(card);
+      });
+      $('builderMoreBtn').classList.toggle('hidden', res.length <= builderLimit);
+    }
+
+    function renderPlayers() {
+      $('playerBanner').classList.toggle('hidden', players.length === 0);
+      if (players.length) {
+        activePlayerIdx = activePlayerIdx % players.length;
+        const ap = players[activePlayerIdx];
+        $('activePlayerTitle').textContent = `🎯 ${ap.name}'s Turn`;
+        $('activePlayerStats').textContent = `${ap.done * 10 - ap.skip * 3} pts • ${ap.done} completed • ${ap.skip} skipped`;
+      }
+      if (currentCard) $('heroScoreBtns').classList.toggle('hidden', players.length === 0);
+
+      const wrap = $('playersList');
+      wrap.innerHTML = '';
+      players.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:var(--bg-elev);border:1px solid var(--border);';
+        row.innerHTML = `
+          <div style="cursor:pointer;">
+            <strong>${idx === activePlayerIdx ? '🎯 ' : ''}${esc(p.name)}</strong>
+            <div style="font-size:0.8rem;color:var(--muted);">${p.done * 10 - p.skip * 3} pts (${p.done} done, ${p.skip} skipped)</div>
+          </div>
+          <button class="btn-ghost" type="button">✕</button>
+        `;
+        row.firstElementChild.onclick = () => { activePlayerIdx = idx; renderPlayers(); };
+        row.lastElementChild.onclick = () => { players.splice(idx, 1); persistLocal(); renderPlayers(); };
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderFavs() {
+      const g = $('favsGrid');
+      g.innerHTML = favList.length ? '' : '<p style="color:var(--muted);">No saved favorites yet. Tap ♡ on any prompt!</p>';
+      favList.forEach(p => {
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `<div><strong>${esc(p.type)}</strong>: ${esc(p.text)}</div><button class="btn-ghost" type="button">Remove</button>`;
+        d.lastElementChild.onclick = () => { favList = favList.filter(x => x.id !== p.id); persistLocal(); renderFavs(); };
+        g.appendChild(d);
+      });
+    }
+
+    function renderPacks() {
+      const g = $('packsGrid');
+      g.innerHTML = '';
+      manifestPacks.forEach(p => {
+        const kb = (p.sizeBytes / 1024).toFixed(1);
+        const d = document.createElement('div');
+        d.className = 'card';
+        d.innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;"><strong>${esc(p.nativeName)}</strong><span class="pill">${esc(p.lang)}</span></div>
+            <div style="font-size:0.84rem;color:var(--muted);margin-top:4px;">${esc(p.englishName)} • ${p.promptCount.toLocaleString()} prompts • ${kb} KB</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-primary" style="flex:1;" type="button">Load Pack</button>
+            <a class="btn-ghost" href="packs/${esc(p.fileName)}">⬇ .bin</a>
+          </div>
+        `;
+        d.querySelector('.btn-primary').onclick = () => {
+          $('packSelect').value = p.lang;
+          activateTab('play');
+          activatePackSelection(p.lang);
+        };
+        g.appendChild(d);
+      });
+    }
+
+    function refreshAllViews() {
+      renderCategoryChips();
+      updateSourceButtons();
+      renderBuilder(true);
+      renderPlayers();
+      renderFavs();
+    }
+
+    function activateTab(t) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${t}`));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => activateTab(b.dataset.tab));
+    $('themeBtn').onclick = () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      $('themeBtn').textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+    };
+    $('packSelect').onchange = e => activatePackSelection(e.target.value);
+
+    $('srcPoolBtn').onclick = () => { sourceMode = 'POOL'; updateSourceButtons(); };
+    $('srcListBtn').onclick = () => {
+      if (!queueList.length) { activateTab('builder'); toast('Search & add prompts to your list first!'); }
+      else { sourceMode = 'LIST'; updateSourceButtons(); }
+    };
+    $('presetAllBtn').onclick = () => { selectedCats = new Set(CATS.map(c => c.id)); refreshAllViews(); };
+    $('presetPartyBtn').onclick = () => { selectedCats = new Set(['CLASSIC','FUNNY','FRIENDS','POP_CULTURE','WILDCARD']); refreshAllViews(); };
+    $('presetDesiBtn').onclick = () => { selectedCats = new Set(['DESI','COLLEGE','FRIENDS','FOODIE','FUNNY']); refreshAllViews(); };
+    $('presetFamilyBtn').onclick = () => { selectedCats = new Set(['FAMILY','CLASSIC','FOODIE','TRAVEL','CREATIVE']); refreshAllViews(); };
+    $('presetOfficeBtn').onclick = () => { selectedCats = new Set(['OFFICE','CREATIVE','TECH','TRAVEL','FOODIE']); refreshAllViews(); };
+    $('remoteToggleBtn').onclick = () => { remoteOnly = !remoteOnly; refreshAllViews(); };
+
+    $('drawTruthBtn').onclick = () => drawCard('TRUTH');
+    $('drawSurpriseBtn').onclick = () => drawCard(null);
+    $('drawDareBtn').onclick = () => drawCard('DARE');
+    $('resetDeckBtn').onclick = () => { seenSet.clear(); seqCursor = 0; recentDraws = []; renderRecents(); updateSourceButtons(); toast('Deck reset!'); };
+
+    $('timerToggleBtn').onclick = () => {
+      if (timerInt) {
+        clearInterval(timerInt); timerInt = null;
+        $('timerToggleBtn').textContent = `⏱ ${timerRem}s • Resume`;
+      } else {
+        if (timerRem <= 0) timerRem = timerTotal || 30;
+        $('timerToggleBtn').textContent = `⏱ ${timerRem}s • Pause`;
+        timerInt = setInterval(() => {
+          timerRem -= 1;
+          if (timerRem <= 0) {
+            clearInterval(timerInt); timerInt = null;
+            $('timerToggleBtn').textContent = `⏰ Time's Up!`;
+            toast("Time's Up!");
+          } else {
+            $('timerToggleBtn').textContent = `⏱ ${timerRem}s • Pause`;
+          }
+        }, 1000);
+      }
+    };
+    $('timerPlusBtn').onclick = () => { timerTotal += 15; timerRem += 15; $('timerToggleBtn').textContent = `⏱ ${timerRem}s`; };
+    $('timerResetBtn').onclick = () => { clearInterval(timerInt); timerInt = null; timerRem = timerTotal || 30; $('timerToggleBtn').textContent = `⏱ ${timerRem}s • Start`; };
+
+    $('heroFavBtn').onclick = () => {
+      if (!currentCard) return;
+      if (favList.some(f => f.id === currentCard.id)) favList = favList.filter(f => f.id !== currentCard.id);
+      else favList.unshift(currentCard);
+      persistLocal(); showCard(currentCard); renderFavs();
+    };
+    $('heroQueueBtn').onclick = () => {
+      if (!currentCard) return;
+      if (queueList.some(q => q.id === currentCard.id)) queueList = queueList.filter(q => q.id !== currentCard.id);
+      else queueList.push(currentCard);
+      persistLocal(); showCard(currentCard); updateSourceButtons(); renderBuilder(false);
+    };
+    $('heroCopyBtn').onclick = () => currentCard && navigator.clipboard?.writeText(`[${currentCard.type}] ${currentCard.text}`).then(() => toast('Copied!'));
+    $('heroShareBtn').onclick = () => {
+      if (!currentCard) return;
+      const u = `${location.origin}/?d=${encodeURIComponent((currentCard.lang || 'en') + ':' + currentCard.id)}`;
+      navigator.clipboard?.writeText(u).then(() => toast('Share link copied!'));
+    };
+
+    function advanceTurn(done) {
+      if (!players.length) return;
+      if (done === true) {
+        players[activePlayerIdx].done += 1;
+        players[activePlayerIdx].truthStreak = currentCard?.type === 'TRUTH' ? (players[activePlayerIdx].truthStreak || 0) + 1 : 0;
+      } else if (done === false) {
+        players[activePlayerIdx].skip += 1;
+      }
+      if ($('turnModeSelect').value === 'RANDOM' && players.length > 1) {
+        activePlayerIdx = Math.floor(Math.random() * players.length);
+      } else {
+        activePlayerIdx = (activePlayerIdx + 1) % players.length;
+      }
+      persistLocal(); renderPlayers();
+    }
+    $('nextTurnBtn').onclick = () => advanceTurn(null);
+    $('scoreDoneBtn').onclick = () => { advanceTurn(true); toast('+10 pts!'); };
+    $('scoreSkipBtn').onclick = () => { advanceTurn(false); toast('Turn skipped'); };
+
+    $('searchInput').oninput = () => renderBuilder(true);
+    $('typeFilterSelect').onchange = () => renderBuilder(true);
+    $('intensitySelect').onchange = () => renderBuilder(true);
+    $('builderMoreBtn').onclick = () => { builderLimit += 48; renderBuilder(false); };
+    $('addRandom15Btn').onclick = () => {
+      const cands = getBuilderPool().filter(p => !queueList.some(q => q.id === p.id));
+      for (let i = cands.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cands[i], cands[j]] = [cands[j], cands[i]]; }
+      queueList.push(...cands.slice(0, 15));
+      persistLocal(); renderBuilder(false); updateSourceButtons(); toast('Added 15 cards to list!');
+    };
+    $('addTop20Btn').onclick = () => {
+      const cands = getBuilderPool().filter(p => !queueList.some(q => q.id === p.id)).slice(0, 20);
+      queueList.push(...cands);
+      persistLocal(); renderBuilder(false); updateSourceButtons(); toast(`Added ${cands.length} cards!`);
+    };
+    $('orderToggleBtn').onclick = () => { listOrder = listOrder === 'SHUFFLE' ? 'SEQ' : 'SHUFFLE'; seqCursor = 0; renderBuilder(false); };
+    $('clearQueueBtn').onclick = () => { queueList = []; sourceMode = 'POOL'; persistLocal(); renderBuilder(false); updateSourceButtons(); };
+    $('playQueueNowBtn').onclick = () => {
+      if (!queueList.length) return toast('Add cards to your list first!');
+      sourceMode = 'LIST'; seqCursor = 0; updateSourceButtons(); activateTab('play'); drawCard(null);
+    };
+
+    $('addPlayerBtn').onclick = () => {
+      const n = $('playerNameInput').value.trim();
+      if (!n) return;
+      players.push({ name: n, done: 0, skip: 0, truthStreak: 0 });
+      $('playerNameInput').value = '';
+      persistLocal(); renderPlayers();
+    };
+    $('quick4Btn').onclick = () => {
+      ['Player 1','Player 2','Player 3','Player 4'].forEach(n => players.push({ name: n, done: 0, skip: 0, truthStreak: 0 }));
+      persistLocal(); renderPlayers();
+    };
+    $('resetScoresBtn').onclick = () => { players.forEach(p => { p.done = 0; p.skip = 0; p.truthStreak = 0; }); persistLocal(); renderPlayers(); };
+    $('saveCustomBtn').onclick = () => {
+      const txt = $('customTextInput').value.trim();
+      if (!txt) return;
+      customList.unshift({ id: `cust_${Date.now()}`, type: $('customTypeSelect').value, category: 'CLASSIC', text: txt, intensity: 2, remoteOk: true, timerSec: 0, lang: 'custom' });
+      $('customTextInput').value = '';
+      persistLocal(); refreshAllViews(); toast('Custom card saved!');
+    };
+
+    persistLocal();
+
+    const params = new URLSearchParams(location.search);
+    const deepD = params.get('d');
+    const deepCat = params.get('cat');
+    const deepLang = params.get('lang');
+
+    fetch('packs/manifest.json')
+      .then(r => r.json())
+      .then(data => {
+        manifestPacks = data.packs || [];
+        const sel = $('packSelect');
+        sel.innerHTML = `<option value="en+en-in">Global + Indian English (3,623)</option>`;
+        manifestPacks.forEach(p => {
+          const o = document.createElement('option');
+          o.value = p.lang;
+          o.textContent = `${p.nativeName} (${p.promptCount.toLocaleString()})`;
+          sel.appendChild(o);
+        });
+        renderPacks();
+        let startPack = 'en+en-in';
+        if (deepD && deepD.includes(':')) startPack = deepD.split(':')[0];
+        else if (deepLang && manifestPacks.some(p => p.lang === deepLang)) startPack = deepLang;
+        sel.value = startPack;
+        if (deepCat && CATS.some(c => c.id === deepCat)) selectedCats = new Set([deepCat]);
+        activatePackSelection(startPack).then(() => {
+          if (deepD && deepD.includes(':')) {
+            const uid = deepD.split(':')[1];
+            const found = allCombined().find(p => p.id === uid);
+            if (found) showCard(found);
+          }
+        });
+      });
+  </script>
+</body>
+</html>
